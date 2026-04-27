@@ -1,0 +1,584 @@
+/*
+ * Author       : maniapplicationlogin
+ * Generated on : 27-Apr-2026 16:52:46
+ * Version      : 1.0
+ */
+ application "Project Management"
+ {
+ 	date format = "dd-MMM-yyyy"
+ 	time zone = "Asia/Kolkata"
+ 	time format = "24-hr"
+
+ 	forms
+	{
+		form Project_Details
+		{
+			displayname = "Project Details"
+			success message = "Project Detail Added Successfully"
+			Section
+			(
+				type = section
+	 			row = 1
+	 			column = 0   
+				width = medium
+			)
+			Project_Name
+			(
+    			type = text
+				displayname = "Project Name"
+	 			row = 1
+	 			column = 1   
+				width = medium
+			)
+			Client_Email
+			(
+    			type = email
+				displayname = "Client Email"
+				maxchar = 80
+	 			row = 1
+	 			column = 1   
+				width = medium
+				personal data = true
+			)
+			Start_Date
+			(
+    			type = date
+				displayname = "Start Date"
+				alloweddays = 0,1,2,3,4,5,6
+	 			row = 1
+	 			column = 1   
+				width = medium
+			)
+			Project_Group
+			(
+				type = picklist
+				displayname = "Project Group"
+				maxchar = 100
+				values = {"Technical Project","BA Department","Migration Team"}
+				others option = true
+	 			row = 1
+	 			column = 1   
+				width = medium
+			)
+			Priority
+			(
+				type = picklist
+				maxchar = 100
+				values = {"High","Medium","Low"}
+	 			row = 1
+	 			column = 1   
+				width = medium
+			)
+			Project_Description
+			(
+    			type = textarea
+				displayname = "Project Description"
+				height = 100px
+	 			row = 1
+	 			column = 1   
+				width = medium
+			)
+			Person_Responsible
+			(
+    			type = name
+				displayname = "Person Responsible"
+     			prefix
+     			(
+	     			 type = prefix
+	     			 displayname ="Prefix"
+	     			 visibility = false
+	     			 value = {"Mr.","Mrs.","Ms."}
+     			) 
+     			first_name
+     			(
+	     			 type = first_name
+	     			 displayname ="First Name"
+     			) 
+     			last_name
+     			(
+	     			 type = last_name
+	     			 displayname ="Last Name"
+     			) 
+     			suffix
+     			(
+	     			 type = suffix
+	     			 displayname ="Suffix"
+	     			 visibility = false
+     			) 
+	 			row = 1
+	 			column = 1   
+				width = medium
+				personal data = true
+			)
+			Client_Name
+			(
+    			type = name
+				displayname = "Client Name"
+     			prefix
+     			(
+	     			 type = prefix
+	     			 displayname ="Prefix"
+	     			 visibility = false
+	     			 value = {"Mr.","Mrs.","Ms."}
+     			) 
+     			first_name
+     			(
+	     			 type = first_name
+	     			 displayname ="First Name"
+     			) 
+     			last_name
+     			(
+	     			 type = last_name
+	     			 displayname ="Last Name"
+     			) 
+     			suffix
+     			(
+	     			 type = suffix
+	     			 displayname ="Suffix"
+	     			 visibility = false
+     			) 
+	 			row = 1
+	 			column = 2   
+				width = medium
+				personal data = true
+			)
+			Client_Phone_Number
+			(
+    			type = phonenumber
+				displayname = "Client Phone Number"
+	 			row = 1
+	 			column = 2   
+				width = medium
+				personal data = true
+			)
+			End_Date
+			(
+    			type = date
+				displayname = "End Date"
+				alloweddays = 0,1,2,3,4,5,6
+	 			row = 1
+	 			column = 2   
+				width = medium
+			)
+	
+			actions
+			{
+				on add
+				{
+					submit
+					(
+   						type = submit
+   						displayname = "Submit"
+					)
+				}
+				on edit
+				{
+					update
+					(
+   						type = submit
+   						displayname = "Update"
+					)
+					cancel
+					(
+   						type = cancel
+   						displayname = "Cancel"
+					)
+				}
+			}
+		}
+	}
+	reports
+	{
+		default list All_Project_Details
+		{
+			displayName = "All Project Details"
+			show all rows from Project_Details    
+			(
+				Project_Name as "Project Name"
+				Person_Responsible  as "Person Responsible"
+	 			(
+	      			displayformat = [first_name+""+prefix+""+last_name+""+suffix]
+	 			)
+				Client_Name  as "Client Name"
+	 			(
+	      			displayformat = [first_name+""+prefix+""+last_name+""+suffix]
+	 			)
+				Project_Description as "Project Description"
+				Start_Date as "Start Date"
+				End_Date as "End Date"
+				Priority
+				Client_Email as "Client Email"
+				Client_Phone_Number as "Client Phone Number"
+				(
+					displayformat = plainnumber 
+					linktodial = enable
+				)
+				Project_Group as "Project Group"
+			)
+		}
+	}
+
+
+
+
+		workflow
+		{
+		form
+		{
+			Integrate_To_Projects as "Integrate To Projects"
+			{
+				type =  form
+				form = Project_Details
+
+				record event = on add or edit
+
+				on success
+				{
+					actions 
+					{
+						custom deluge script
+						(
+											portal = "maniapplicationlogingmaildotcom";
+										conn = "Zoho_Projects_Connection";
+										projMap = Map();
+										projMap.put("name",input.Project_Name);
+										projMap.put("Project_Group",input.Project_Group);
+										projMap.put("Completion_Time",input.End_Date);
+										// Standard fields (Lowercase keys)
+										if(input.Start_Date != null)
+										{
+											projMap.put("start_date",input.Start_Date.toString("MM-dd-yyyy"));
+										}
+										if(input.End_Date != null)
+										{
+											projMap.put("end_date",input.End_Date.toString("MM-dd-yyyy"));
+										}
+										if(input.Priority != null)
+										{
+											projMap.put("priority",input.Priority.toLowerCase());
+										}
+										// Format the Description
+										extendedDesc = input.Project_Description + "\n\nClient: " + input.Client_Name + "\nEmail: " + input.Client_Email;
+										projMap.put("description",extendedDesc);
+										// Pushing to Projects
+										response = zoho.projects.createProject(portal,projMap,"zoho_projects_connection");
+										info response;
+						)
+					}
+				}
+
+			}
+			Integrate_To_Cliq as "Integrate To Cliq"
+			{
+				type =  form
+				form = Project_Details
+
+				record event = on add or edit
+
+				on success
+				{
+				}
+
+			}
+		}
+
+
+
+
+
+
+	}
+	share_settings
+	{
+			"Read"
+			{
+				name = "Read"
+				type = Users_Permissions
+				permissions = {Chat:true, Predefined:true, ApiAccess:true, PIIAccess:true, ePHIAccess:true}
+				description = "This profile will have read permission for all components\n"
+			}
+			"Write"
+			{
+				name = "Write"
+				type = Users_Permissions
+				permissions = {Chat:true, Predefined:true, ApiAccess:true, PIIAccess:true, ePHIAccess:true}
+				description = "This profile will have write permission for all components\n"
+			}
+			"Developer"
+			{
+				name = "Developer"
+				type = Developer
+				permissions = {Chat:false, Predefined:true, ApiAccess:true, PIIAccess:true, ePHIAccess:true}
+				description = "Developer Profile\n"
+			}
+			"Administrator"
+			{
+				name = "Administrator"
+				type = Users_Permissions
+				permissions = {Chat:true, Predefined:true, ApiAccess:true, PIIAccess:true, ePHIAccess:true}
+				description = "This profile will have all the permissions.\n"
+			}
+			"Customer"
+			{
+				name = "Customer"
+				type = Customer_Portal
+				permissions = {Chat:false, Predefined:true, ApiAccess:true, PIIAccess:true, ePHIAccess:true}
+				description = "This is the default profile having only add and view permission.\n"
+			}
+			roles
+			{
+				"CEO"
+				{
+					description = "User belonging to this role can access data of all other users."
+				}
+			}
+	}
+
+
+	connections
+	{
+		zoho_projects_connection
+		(
+			displayname = "Zoho Projects Connection"
+			auth per env = true
+			connector = zohoprojects
+			permissions = {"activate_user","add_users_to_a_project","all_bug_operations","all_event_operations","all_forum_operations","all_milestone_operations","all_project_operations","all_tag_operations","all_task_list_operations","all_task_operations","all_timesheet_operations","associate_attachment","create_bug","create_client_company","create_milestone","create_project","create_task","create_task_list","create_time_log_for_a_task","delete_user_from_portal","disassociate_attachment","fetch_all_bugs","fetch_all_projects","fetch_all_tasks","fetch_bug","fetch_portals","fetch_project","fetch_task","get_all_events","get_all_fields","get_all_milestones","get_all_modules","get_all_project_attachments","get_all_project_users","get_all_task_lists","get_all_time_logs_for_a_task","get_attachment_details","get_projects_associated_to_a_client_company","search_across_projects","sync_bugs","sync_projects","sync_tasks","update_bug","update_milestone","update_project","update_task","update_task_list","update_time_log_for_a_task","upload_attachment"}
+		)
+	}
+	web
+	{
+		forms
+		{
+			form Project_Details
+			{
+				label placement = left
+			}
+		}
+		reports
+		{
+			report All_Project_Details
+			{
+				quickview
+				(
+					layout
+					(
+		 				type = -1
+						datablock1
+						(
+							layout type = -1
+							fields
+							(
+								Project_Name as "Project Name"
+								Person_Responsible as "Person Responsible"
+								Client_Name as "Client Name"
+								Project_Description as "Project Description"
+								Start_Date as "Start Date"
+								End_Date as "End Date"
+								Priority
+							)
+						)
+					)
+					menu
+    				(
+    	 				header
+    	 				(
+    		 				Edit 
+    		 				Duplicate 
+    		 				Delete 
+    	 				)
+						record
+						(
+							Edit   	   
+							Duplicate   	   
+							Delete   	   
+    					)
+    				)
+    				action
+    				(
+						on click
+						(
+							View Record   	   
+    					)
+						on right click
+						(
+							Edit   	   
+							Delete   	   
+							Duplicate   	   
+							View Record   	   
+    					)
+     				)
+				)
+
+				detailview
+				(
+					layout
+					(
+		 				type = 1
+						datablock1
+						(
+							layout type = -2
+							fields
+							(
+								Project_Name as "Project Name"
+								Person_Responsible as "Person Responsible"
+								Client_Name as "Client Name"
+								Project_Description as "Project Description"
+								Start_Date as "Start Date"
+								End_Date as "End Date"
+								Priority
+								Client_Email as "Client Email"
+								Client_Phone_Number as "Client Phone Number"
+								Project_Group as "Project Group"
+							)
+						)
+					)
+					menu
+    				(
+    	 				header
+    	 				(
+    		 				Edit 
+    		 				Duplicate 
+    		 				Delete 
+    	 				)
+    				)
+				)
+			}
+		}
+		menu
+		{
+			space Space
+			{
+				displayname = "Space"
+				icon = "objects-spaceship"
+
+				section Project_Details
+				{
+					displayname = "Project Details"
+					icon = "education-books-46"
+					form  Project_Details
+					{
+						icon = "education-books-46"
+					}
+					report All_Project_Details
+					{
+						icon = "tech-desktop"
+					}
+				}
+				section App_Preferences
+				{
+					displayname = "App Preferences"
+					icon = "design-app"
+					systemcomponent
+					{
+						type = localization
+						displayname = "Language Selection"
+						icon = "education-language"
+					}
+					systemcomponent
+					{
+						type = connection
+						displayname = "Integrations"
+						icon = "tech-2-connection"
+					}
+				}
+				section Approvals
+				{
+					displayname = "Approvals"
+					icon = "ui-2-hourglass"
+					systemcomponent
+					{
+						type = approval
+						approval status = pending
+						displayname = "Pending Tasks"
+						icon = "ui-2-hourglass"
+					}
+					systemcomponent
+					{
+						type = approval
+						approval status = completed
+						displayname = "Completed Tasks"
+						icon = "design-todo"
+					}
+				}
+				section SharedAnalytics_Section
+				{
+					type = shared_user_report_section
+					displayname = "Reports"
+					icon = "business-chart-bar-33"
+				}
+			}
+			preference
+			{
+				icon
+				{
+					style = outline
+				}
+			}
+		}
+		customize
+		{
+			font = "lato"
+			color options
+			{
+				color = "11"
+			}
+			logo
+			{
+				preference = "app_icon"
+				placement = "left"
+			}
+		}
+	}
+	phone
+	{
+		forms
+		{
+			form Project_Details
+			{
+				label placement = auto
+			}
+		}
+		customize
+		{
+			layout = slidingpane
+			font = "default"
+			style = "3"
+			color options
+			{
+				color = yellow
+			}
+			logo
+			{
+				preference = "none"
+			}
+		}
+	}
+	tablet
+	{
+		forms
+		{
+			form Project_Details
+			{
+				label placement = auto
+			}
+		}
+		customize
+		{
+			layout = slidingpane
+			font = "default"
+			style = "3"
+			color options
+			{
+				color = yellow
+			}
+			logo
+			{
+				preference = "none"
+			}
+		}
+	}
+	translation
+{
+{"Language_Settings":{"LANGAGUE_WITH_LOGIN":"browser"}}
+}
+}
